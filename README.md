@@ -33,37 +33,28 @@ above is the reference for every machine on the team.
 
 ## Setup
 
-The whole team works on Linux virtual machines. Full step-by-step
-commands: [docs/SETUP.md](docs/SETUP.md). Short version:
-
-VM settings: 4 GB RAM minimum (8 recommended), 2+ CPUs, 3D
-acceleration enabled for Gazebo.
+Team VMs already have ROS + Gazebo ready. You only need the project:
 
 ```bash
-# 1. ROS Noetic + Gazebo (Ubuntu 20.04)
-sudo apt update && sudo apt upgrade -y
-sudo apt install -y curl gnupg lsb-release
-sudo sh -c 'echo "deb http://packages.ros.org/ros/ubuntu $(lsb_release -sc) main" > /etc/apt/sources.list.d/ros-latest.list'
-curl -s https://raw.githubusercontent.com/ros/rosdistro/master/ros.asc | sudo apt-key add -
-sudo apt update
-sudo apt install -y ros-noetic-desktop-full python3-rosdep python3-pip build-essential
-sudo rosdep init && rosdep update
-echo "source /opt/ros/noetic/setup.bash" >> ~/.bashrc && source ~/.bashrc
+# 1. Quick check: roscore runs, gazebo opens, skfuzzy imports
+python3 -c "import skfuzzy; print('fuzzy ok')"
 
-# 2. Workspace + project
+# 2. Clone into the catkin workspace
 mkdir -p ~/catkin_ws/src
 cd ~/catkin_ws/src
 git clone https://github.com/adelbadran/robotics-3dof-arm.git
+
+# 3. Dependencies + build
 pip3 install -r ~/catkin_ws/src/robotics-3dof-arm/requirements.txt
 cd ~/catkin_ws
 rosdep install --from-paths src --ignore-src -r -y
 catkin_make
-echo "source ~/catkin_ws/devel/setup.bash" >> ~/.bashrc && source ~/.bashrc
+source devel/setup.bash
 ```
 
-Verify: `roscore` starts, `gazebo` opens, `catkin_make` is clean,
-and `python3 -c "import skfuzzy"` works. If Gazebo opens black in
-the VM, run `export LIBGL_ALWAYS_SOFTWARE=1` first.
+Build must finish clean. If Gazebo opens black in the VM, run
+`export LIBGL_ALWAYS_SOFTWARE=1` first. Full guide with a fresh
+ROS install fallback: [docs/SETUP.md](docs/SETUP.md).
 
 ## Daily workflow
 
