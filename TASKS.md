@@ -1,55 +1,36 @@
-# Task division — 5 members, equal shares
+# Task division
 
-Rule: each member owns one module end-to-end (build + test + report
-section). Shares are balanced by effort, not by lines of code.
-Adel leads and integrates, with a module share equal to the others.
+Module ownership is decided by team poll. The five modules:
 
-## Adel — Lead, fuzzy control & integration
+## Fuzzy control & integration
 
-- Fuzzy controller: membership functions, rule base, defuzzification
-- Controller tuning on real joint errors from Gazebo
-- Integration: reviews pull requests, assembles the modules into the
-  running system, final tuning pass and demo run
-- Report section: control approach
+Fuzzy controller (membership functions, rule base,
+defuzzification), tuning on real joint errors, system integration
+and final demo run.
 
-## Abdelrahman — Robot model & Gazebo world
+## Robot model & Gazebo world
 
-- URDF/Xacro model of the 3-DOF arm (links, joints, limits, inertials)
-- Gazebo world: ground, lighting, target objects
-- Joint controllers configuration (ros_control YAML)
-- Report section: robot model and simulation setup
+URDF/Xacro model of the 3-DOF arm, Gazebo world, ros_control
+joint controller configuration.
 
-## Kenzy — Kinematics
+## Kinematics
 
-- Forward kinematics and workspace analysis
-- Inverse kinematics (analytic, with singularity handling)
-- Kinematics verification against Gazebo joint states
-- Report section: kinematics
+Forward kinematics, workspace analysis, inverse kinematics with
+singularity handling, verification against Gazebo joint states.
 
-## Yasmin — Trajectory & commander interface
+## Trajectory & commander interface
 
-- Trajectory generation between poses (smooth joint profiles)
-- Commander interface: send pose goals, read arm status feedback
-- Pose library (YAML) for demo scenarios
-- Report section: trajectory planning and interface
+Trajectory generation between poses, commander node (send goals,
+read arm status), demo pose library.
 
-## Mena — Testing, report & demo
+## Testing, report & demo
 
-- Test plan and test cases for every module
-- Results: screenshots, plots, error measurements
-- Final report assembly and presentation slides
-- Report section: testing and results
+Test plan and cases for every module, results (screenshots,
+plots, error measurements), final report and presentation.
 
-## Shared (everyone)
+## Shared
 
-- Environment setup on own machine (docs/SETUP.md)
-- Weekly checkpoint: each member demos their module progress
-- Code review: review at least one pull request per week
-
-## Milestones
-
-1. Environment ready + repo cloned and built by everyone
-2. Arm model loads in Gazebo, joints move under controller config
-3. Kinematics verified; commander sends goals and reads feedback
-4. Fuzzy controller drives joints to target poses
-5. Full demo scenario runs end-to-end; report and slides ready
+- Each member builds their module end-to-end: code, test, and
+  the report section for it.
+- Weekly checkpoint: everyone demos progress.
+- Code review: at least one pull request reviewed per week each.
