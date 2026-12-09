@@ -1,0 +1,7 @@
+<launch>
+  <!-- TODO (team): start Gazebo with the arm model and controllers.
+       1. Load the robot description (xacro)
+       2. Spawn the arm in Gazebo
+       3. Load config/controllers.yaml and start the controllers
+       4. Start arm_controller_node and user_commander_node -->
+</launch>
