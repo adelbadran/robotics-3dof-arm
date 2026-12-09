@@ -1,0 +1,6 @@
+# Python dependencies for the fuzzy controller and helper scripts.
+# Install inside your ROS Python environment: pip install -r requirements.txt
+numpy
+scikit-fuzzy
+matplotlib
+pyyaml
