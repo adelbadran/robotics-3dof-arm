@@ -33,56 +33,37 @@ above is the reference for every machine on the team.
 
 ## Setup
 
-### 1. Install ROS + Gazebo
+The whole team works on Linux virtual machines. Full step-by-step
+commands: [docs/SETUP.md](docs/SETUP.md). Short version:
 
-Ubuntu 20.04 with ROS Noetic is recommended (matches the course labs):
+VM settings: 4 GB RAM minimum (8 recommended), 2+ CPUs, 3D
+acceleration enabled for Gazebo.
 
 ```bash
+# 1. ROS Noetic + Gazebo (Ubuntu 20.04)
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y curl gnupg lsb-release
+sudo sh -c 'echo "deb http://packages.ros.org/ros/ubuntu $(lsb_release -sc) main" > /etc/apt/sources.list.d/ros-latest.list'
+curl -s https://raw.githubusercontent.com/ros/rosdistro/master/ros.asc | sudo apt-key add -
 sudo apt update
-sudo apt install ros-noetic-desktop-full
-```
+sudo apt install -y ros-noetic-desktop-full python3-rosdep python3-pip build-essential
+sudo rosdep init && rosdep update
+echo "source /opt/ros/noetic/setup.bash" >> ~/.bashrc && source ~/.bashrc
 
-If your machine already runs a different ROS distro, keep it and
-record the distro in the team Notion page.
-
-### 2. Create the catkin workspace
-
-```bash
+# 2. Workspace + project
 mkdir -p ~/catkin_ws/src
-cd ~/catkin_ws && catkin_make
-echo "source ~/catkin_ws/devel/setup.bash" >> ~/.bashrc
-source ~/.bashrc
-```
-
-### 3. Clone the project
-
-```bash
 cd ~/catkin_ws/src
 git clone https://github.com/adelbadran/robotics-3dof-arm.git
+pip3 install -r ~/catkin_ws/src/robotics-3dof-arm/requirements.txt
+cd ~/catkin_ws
+rosdep install --from-paths src --ignore-src -r -y
+catkin_make
+echo "source ~/catkin_ws/devel/setup.bash" >> ~/.bashrc && source ~/.bashrc
 ```
 
-### 4. Install Python dependencies
-
-```bash
-pip install -r ~/catkin_ws/src/robotics-3dof-arm/requirements.txt
-```
-
-### 5. Build
-
-```bash
-cd ~/catkin_ws && catkin_make
-source devel/setup.bash
-```
-
-### 6. Verify your environment
-
-- [ ] `roscore` starts without errors
-- [ ] `gazebo` opens and loads an empty world
-- [ ] `catkin_make` finishes with no errors
-- [ ] `python3 -c "import skfuzzy"` runs without errors
-
-If any step fails, write the exact error in the team Notion page
-under "Environment issues" and pair with a member whose setup works.
+Verify: `roscore` starts, `gazebo` opens, `catkin_make` is clean,
+and `python3 -c "import skfuzzy"` works. If Gazebo opens black in
+the VM, run `export LIBGL_ALWAYS_SOFTWARE=1` first.
 
 ## Daily workflow
 
