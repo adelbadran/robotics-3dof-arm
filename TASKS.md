@@ -4,13 +4,13 @@ Rule: each member owns one module end-to-end (build + test + report
 section). Shares are balanced by effort, not by lines of code.
 Adel leads and integrates, with a module share equal to the others.
 
-## Adel — Lead & final integration (last touch on everything)
+## Adel — Lead, fuzzy control & integration
 
-- Reviews every pull request; final word on merges
-- Integrates all modules into the running system
-- Final tuning pass on the assembled system (controller, poses, demo)
-- Final report assembly and demo run
-- Report section: system integration
+- Fuzzy controller: membership functions, rule base, defuzzification
+- Controller tuning on real joint errors from Gazebo
+- Integration: reviews pull requests, assembles the modules into the
+  running system, final tuning pass and demo run
+- Report section: control approach
 
 ## Abdelrahman — Robot model & Gazebo world
 
@@ -33,18 +33,16 @@ Adel leads and integrates, with a module share equal to the others.
 - Pose library (YAML) for demo scenarios
 - Report section: trajectory planning and interface
 
-## Mena — Fuzzy control
+## Mena — Testing, report & demo
 
-- Fuzzy controller: membership functions, rule base, defuzzification
-- Controller tuning on real joint errors from Gazebo
-- Controller verification against target poses
-- Report section: control approach
+- Test plan and test cases for every module
+- Results: screenshots, plots, error measurements
+- Final report assembly and presentation slides
+- Report section: testing and results
 
 ## Shared (everyone)
 
 - Environment setup on own machine (docs/SETUP.md)
-- Testing: each member tests their own module and records results
-  (screenshots, plots, error measurements) for the report
 - Weekly checkpoint: each member demos their module progress
 - Code review: review at least one pull request per week
 

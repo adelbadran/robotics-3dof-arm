@@ -8,11 +8,11 @@ Intelligent Systems, Level 4.
 
 | Member | Role |
 | --- | --- |
-| Adel | Team lead — final integration & review (last touch) |
+| Adel | Team lead — fuzzy control & integration |
 | Abdelrahman | Robot model (URDF) & Gazebo world |
 | Kenzy | Kinematics (forward / inverse) |
 | Yasmin | Trajectory planning & commander interface |
-| Mena | Fuzzy control |
+| Mena | Testing, report & demo |
 
 Task division and weekly plan: see [TASKS.md](TASKS.md).
 
