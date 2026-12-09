@@ -1,35 +1,24 @@
 <launch>
-  <!-- One command brings up the whole system:
-       Gazebo + robot model + configurations + controllers + nodes. -->
+  <!-- STARTER SKELETON.
+       TODO (integration owner): one roslaunch command that
+       1. starts Gazebo (custom world via the world argument),
+       2. loads the robot XACRO description,
+       3. loads the YAML configurations onto the Parameter Server,
+       4. spawns the robot and the joint controllers,
+       5. starts the Python nodes. -->
 
   <arg name="world" default="$(find robotics_3dof_arm)/worlds/arm_world.world"/>
-  <arg name="paused" default="false"/>
 
-  <!-- Load the robot description from XACRO -->
   <param name="robot_description"
          command="$(find xacro)/xacro $(find robotics_3dof_arm)/urdf/arm_3dof.xacro"/>
 
-  <!-- Load configurations onto the Parameter Server -->
   <rosparam file="$(find robotics_3dof_arm)/config/fuzzy_config.yaml" command="load"/>
   <rosparam file="$(find robotics_3dof_arm)/config/poses.yaml" command="load"/>
 
-  <!-- Start Gazebo with the custom world -->
   <include file="$(find gazebo_ros)/launch/empty_world.launch">
     <arg name="world_name" value="$(arg world)"/>
-    <arg name="paused" value="$(arg paused)"/>
     <arg name="use_sim_time" value="true"/>
   </include>
 
-  <!-- Spawn the robot -->
-  <node name="spawn_arm" pkg="gazebo_ros" type="spawn_model" output="screen"
-        args="-urdf -param robot_description -model arm_3dof -z 0.05"/>
-
-  <!-- Joint controllers (EffortJointInterface, PID per joint) -->
-  <rosparam file="$(find robotics_3dof_arm)/config/controllers.yaml" command="load"/>
-  <node name="controller_spawner" pkg="controller_manager" type="spawner"
-        args="joint1_controller joint2_controller joint3_controller joint_state_controller"/>
-
-  <!-- Project nodes -->
-  <node name="arm_controller_node" pkg="robotics_3dof_arm" type="arm_controller_node.py" output="screen"/>
-  <node name="user_commander_node" pkg="robotics_3dof_arm" type="user_commander_node.py" output="screen" launch-prefix="xterm -e"/>
+  <!-- TODO: spawn_model node, controller spawner, project nodes. -->
 </launch>
