@@ -47,7 +47,9 @@ rossrv show robotics_3dof_arm/MoveToPose
 roslaunch robotics_3dof_arm arm_simulation.launch
 ```
 
-Full guide with troubleshooting: [docs/SETUP.md](docs/SETUP.md).
+Setup guides: [clone version](docs/SETUP-CLONE.md) (fastest) or
+[detailed manual version](docs/SETUP-MANUAL.md) (build every file
+by hand). Index: [docs/SETUP.md](docs/SETUP.md).
 Module ownership: [TASKS.md](TASKS.md).
 
 ## Project layout
@@ -70,7 +72,7 @@ robotics-3dof-arm/
 ├── worlds/arm_world.world       Gazebo world
 ├── src/                         C++ sources if needed
 ├── tests/                       test scripts
-├── docs/SETUP.md                full setup guide
+├── docs/                        setup guides (clone + manual)
 └── requirements.txt             Python dependencies
 ```
 
