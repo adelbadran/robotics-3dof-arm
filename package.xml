@@ -2,7 +2,7 @@
 <package format="2">
   <name>robotics_3dof_arm</name>
   <version>0.1.0</version>
-  <description>3-DOF robotic arm simulation with fuzzy control (ROS + Gazebo)</description>
+  <description>3-DOF robotic arm simulation with fuzzy-logic control, built on ROS and Gazebo.</description>
   <maintainer email="team@example.com">Robotics Team</maintainer>
   <license>MIT</license>
 

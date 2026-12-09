@@ -1,5 +1,4 @@
-# Ask the arm to move to a target pose.
-float64[3] target_joint_angles   # rad, base / shoulder / elbow
+float64[3] target_joint_angles
 ---
 bool success
 string message

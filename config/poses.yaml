@@ -1,2 +1,3 @@
-# Demo target poses (joint angles in radians: base, shoulder, elbow).
-# TODO (team): add named poses for the demo scenarios.
+# Demo target poses: joint angles in radians (base, shoulder, elbow).
+poses:
+  home: [0.0, 0.0, 0.0]

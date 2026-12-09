@@ -15,36 +15,67 @@ target while the arm state is published back for monitoring.
 - Python — controller, commander, fuzzy logic
 - scikit-fuzzy — fuzzy inference
 
-## Documentation
+## Quick start
 
-- [Setup guide](docs/SETUP.md) — build the project from scratch,
-  step by step
-- [Task division](TASKS.md) — module ownership
+Prerequisite: ROS + Gazebo installed on your Linux VM
+(`roscore` starts, `gazebo` opens).
 
-## Project layout (target structure)
+```bash
+# 1. Workspace
+mkdir -p ~/catkin_ws/src
+cd ~/catkin_ws && catkin_make
+echo "source ~/catkin_ws/devel/setup.bash" >> ~/.bashrc && source ~/.bashrc
+
+# 2. Clone
+git --version || sudo apt install -y git
+cd ~/catkin_ws/src
+git clone https://github.com/adelbadran/robotics-3dof-arm.git
+
+# 3. Dependencies + build
+pip3 install -r ~/catkin_ws/src/robotics-3dof-arm/requirements.txt
+cd ~/catkin_ws
+rosdep install --from-paths src --ignore-src -r -y
+catkin_make
+source devel/setup.bash
+```
+
+Verify the build:
+
+```bash
+rosmsg show robotics_3dof_arm/ArmStatus
+rossrv show robotics_3dof_arm/MoveToPose
+roslaunch robotics_3dof_arm arm_simulation.launch
+```
+
+Full guide with troubleshooting: [docs/SETUP.md](docs/SETUP.md).
+Module ownership: [TASKS.md](TASKS.md).
+
+## Project layout
 
 ```
-robotics_3dof_arm/
-├── package.xml
-├── CMakeLists.txt
-├── msg/ArmStatus.msg
-├── srv/MoveToPose.srv
+robotics-3dof-arm/
+├── package.xml                  ROS package definition
+├── CMakeLists.txt               build rules
+├── msg/ArmStatus.msg            arm state message
+├── srv/MoveToPose.srv           move-to-pose service
 ├── scripts/
-│   ├── arm_controller_node.py
-│   ├── user_commander_node.py
-│   └── fuzzy_core.py
+│   ├── arm_controller_node.py   controller node
+│   ├── user_commander_node.py   commander node
+│   └── fuzzy_core.py            fuzzy logic
 ├── config/
-│   ├── controllers.yaml
-│   ├── fuzzy_config.yaml
-│   └── poses.yaml
-├── launch/arm_simulation.launch
-├── worlds/arm_world.world
-├── src/
-└── tests/
+│   ├── controllers.yaml         ros_control joints
+│   ├── fuzzy_config.yaml        fuzzy parameters
+│   └── poses.yaml               demo poses
+├── launch/arm_simulation.launch Gazebo + nodes
+├── worlds/arm_world.world       Gazebo world
+├── src/                         C++ sources if needed
+├── tests/                       test scripts
+├── docs/SETUP.md                full setup guide
+└── requirements.txt             Python dependencies
 ```
 
 ## Contributing
 
 Work on a branch named `feature/<name>-<topic>`, commit in small
 steps, and open a pull request to `main`. One review minimum
-before merging.
+before merging. Pull `main` before starting new work.

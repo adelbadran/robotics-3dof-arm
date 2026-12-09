@@ -1,2 +1,4 @@
-# Joint controllers configuration (ros_control).
-# TODO (team): fill in the joint controllers for base/shoulder/elbow.
+# ros_control joint controllers. Filled in by the team.
+joint_state_controller:
+  type: joint_state_controller/JointStateController
+  publish_rate: 50

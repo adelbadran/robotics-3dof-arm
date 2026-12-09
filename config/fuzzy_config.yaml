@@ -1,2 +1,4 @@
-# Fuzzy controller parameters.
-# TODO (team): membership ranges and rule weights go here.
+# Fuzzy controller parameters. Filled in by the team.
+error_range: [-3.14, 3.14]
+error_rate_range: [-5.0, 5.0]
+output_range: [-1.0, 1.0]
