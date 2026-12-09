@@ -1,4 +1,28 @@
-# Fuzzy controller parameters. Filled in by the team.
-error_range: [-3.14, 3.14]
-error_rate_range: [-5.0, 5.0]
-output_range: [-1.0, 1.0]
+# Fuzzy controller parameters, loaded onto the ROS Parameter Server.
+# The fuzzy owner tunes these values; the controller node reads them at startup.
+fuzzy:
+  error:
+    universe_min: -3.14
+    universe_max: 3.14
+    membership:
+      NB: [-3.14, -3.14, -1.57, 0.0]
+      NS: [-1.57, -0.52, 0.0]
+      ZE: [-0.26, 0.0, 0.26]
+      PS: [0.0, 0.52, 1.57]
+      PB: [0.0, 1.57, 3.14, 3.14]
+  error_rate:
+    universe_min: -3.0
+    universe_max: 3.0
+    membership:
+      N: [-3.0, -3.0, 0.0]
+      Z: [-0.75, 0.0, 0.75]
+      P: [0.0, 3.0, 3.0]
+  output:
+    universe_min: -10.0
+    universe_max: 10.0
+  scaling:
+    error_gain: 1.0
+    error_rate_gain: 0.5
+    output_gain: 1.0
+  tolerance_rad: 0.03
+  timeout_sec: 15.0

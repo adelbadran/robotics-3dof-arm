@@ -22,20 +22,18 @@ add_service_files(
 generate_messages(
   DEPENDENCIES
   std_msgs
-  geometry_msgs
 )
 
 catkin_package(
-  CATKIN_DEPENDS rospy std_msgs sensor_msgs geometry_msgs message_runtime
+  CATKIN_DEPENDS rospy std_msgs sensor_msgs message_runtime
 )
 
 catkin_install_python(PROGRAMS
   scripts/arm_controller_node.py
   scripts/user_commander_node.py
-  scripts/fuzzy_core.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 
-install(DIRECTORY launch config worlds
+install(DIRECTORY launch config worlds urdf
   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
 )

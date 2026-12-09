@@ -1,3 +1,7 @@
-# Demo target poses: joint angles in radians (base, shoulder, elbow).
+# Predefined target joint configurations (radians: joint1, joint2, joint3),
+# loaded onto the ROS Parameter Server.
 poses:
   home: [0.0, 0.0, 0.0]
+  pick: [0.6, 0.8, -1.2]
+  place: [-0.6, 0.6, -0.9]
+  wave: [1.2, -0.5, 0.8]

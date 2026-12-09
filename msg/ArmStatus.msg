@@ -1,5 +1,4 @@
-Header header
-float64[3] joint_angles
-float64[3] joint_velocities
-geometry_msgs/Point end_effector_position
-bool is_moving
+float64 j1
+float64 j2
+float64 j3
+string state

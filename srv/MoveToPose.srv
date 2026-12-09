@@ -1,4 +1,4 @@
-float64[3] target_joint_angles
+string pose_name
 ---
 bool success
 string message

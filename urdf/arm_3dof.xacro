@@ -1,0 +1,127 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="arm_3dof">
+
+  <!-- Starter model: base + 3 links, revolute joints with limits,
+       visual + collision geometry and inertial properties.
+       The robot-model owner refines dimensions and masses. -->
+
+  <xacro:property name="link_length" value="0.30"/>
+  <xacro:property name="link_mass" value="0.50"/>
+
+  <material name="arm_gray"><color rgba="0.35 0.35 0.38 1.0"/></material>
+  <material name="arm_orange"><color rgba="0.95 0.55 0.15 1.0"/></material>
+
+  <link name="base_link">
+    <visual>
+      <geometry><cylinder radius="0.09" length="0.10"/></geometry>
+      <material name="arm_gray"/>
+    </visual>
+    <collision>
+      <geometry><cylinder radius="0.09" length="0.10"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="1.0"/>
+      <inertia ixx="0.002" ixy="0" ixz="0" iyy="0.002" iyz="0" izz="0.002"/>
+    </inertial>
+  </link>
+
+  <joint name="joint1" type="revolute">
+    <parent link="base_link"/>
+    <child link="link1"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-2.97" upper="2.97" effort="30" velocity="1.5"/>
+    <origin xyz="0 0 0.05"/>
+  </joint>
+
+  <link name="link1">
+    <visual>
+      <origin xyz="0 0 ${link_length/2}"/>
+      <geometry><box size="0.06 0.06 ${link_length}"/></geometry>
+      <material name="arm_gray"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${link_length/2}"/>
+      <geometry><box size="0.06 0.06 ${link_length}"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 ${link_length/2}"/>
+      <mass value="${link_mass}"/>
+      <inertia ixx="0.004" ixy="0" ixz="0" iyy="0.004" iyz="0" izz="0.001"/>
+    </inertial>
+  </link>
+
+  <joint name="joint2" type="revolute">
+    <parent link="link1"/>
+    <child link="link2"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.09" upper="2.09" effort="25" velocity="1.5"/>
+    <origin xyz="0 0 ${link_length}"/>
+  </joint>
+
+  <link name="link2">
+    <visual>
+      <origin xyz="0 0 ${link_length/2}"/>
+      <geometry><box size="0.05 0.05 ${link_length}"/></geometry>
+      <material name="arm_gray"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${link_length/2}"/>
+      <geometry><box size="0.05 0.05 ${link_length}"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 ${link_length/2}"/>
+      <mass value="${link_mass}"/>
+      <inertia ixx="0.004" ixy="0" ixz="0" iyy="0.004" iyz="0" izz="0.001"/>
+    </inertial>
+  </link>
+
+  <joint name="joint3" type="revolute">
+    <parent link="link2"/>
+    <child link="link3"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.62" upper="2.62" effort="15" velocity="1.5"/>
+    <origin xyz="0 0 ${link_length}"/>
+  </joint>
+
+  <link name="link3">
+    <visual>
+      <origin xyz="0 0 0.10"/>
+      <geometry><box size="0.04 0.04 0.20"/></geometry>
+      <material name="arm_orange"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.10"/>
+      <geometry><box size="0.04 0.04 0.20"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0.10"/>
+      <mass value="0.25"/>
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.0005"/>
+    </inertial>
+  </link>
+
+  <!-- Transmissions for ros_control (EffortJointInterface) -->
+  <xacro:macro name="transmission_block" params="joint_name">
+    <transmission name="${joint_name}_trans">
+      <type>transmission_interface/SimpleTransmission</type>
+      <joint name="${joint_name}">
+        <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+      </joint>
+      <actuator name="${joint_name}_actuator">
+        <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+        <mechanicalReduction>1</mechanicalReduction>
+      </actuator>
+    </transmission>
+  </xacro:macro>
+
+  <xacro:transmission_block joint_name="joint1"/>
+  <xacro:transmission_block joint_name="joint2"/>
+  <xacro:transmission_block joint_name="joint3"/>
+
+  <gazebo>
+    <plugin name="gazebo_ros_control" filename="libgazebo_ros_control.so">
+      <robotNamespace>/</robotNamespace>
+    </plugin>
+  </gazebo>
+
+</robot>
