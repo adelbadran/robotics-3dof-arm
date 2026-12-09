@@ -57,7 +57,7 @@ roslaunch robotics_3dof_arm arm_simulation.launch
 
 Expected: both definitions print, and Gazebo opens with the
 world loaded. The nodes start and log their names; the arm model
-and control logic land module by module (see TASKS.md).
+and control logic land module by module.
 
 ## Step 6 — Start working
 

@@ -50,7 +50,6 @@ roslaunch robotics_3dof_arm arm_simulation.launch
 Setup guides: [clone version](docs/SETUP-CLONE.md) (fastest) or
 [detailed manual version](docs/SETUP-MANUAL.md) (build every file
 by hand). Index: [docs/SETUP.md](docs/SETUP.md).
-Module ownership: [TASKS.md](TASKS.md).
 
 ## Project layout
 
