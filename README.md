@@ -39,7 +39,8 @@ Team VMs already have ROS + Gazebo ready. You only need the project:
 # 1. Quick check: roscore runs, gazebo opens, skfuzzy imports
 python3 -c "import skfuzzy; print('fuzzy ok')"
 
-# 2. Clone into the catkin workspace
+# 2. Clone into the catkin workspace (install git first if missing)
+git --version || sudo apt install -y git
 mkdir -p ~/catkin_ws/src
 cd ~/catkin_ws/src
 git clone https://github.com/adelbadran/robotics-3dof-arm.git

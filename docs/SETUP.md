@@ -19,6 +19,7 @@ If all three run, skip to step 2. If something fails, see
 ## 2. Clone the project
 
 ```bash
+git --version || sudo apt install -y git
 mkdir -p ~/catkin_ws/src
 cd ~/catkin_ws/src
 git clone https://github.com/adelbadran/robotics-3dof-arm.git
