@@ -1,29 +1,144 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="arm_3dof">
 
-  <!-- TODO (robot model owner):
-       Build the 3-DOF arm here: base + three links on revolute joints.
-       Each joint needs: axis, limits (lower/upper/effort/velocity).
-       Each link needs: visual geometry, collision geometry, inertial
-       properties (mass + inertia).
-       Then add transmission tags (EffortJointInterface) and the
-       gazebo_ros_control plugin so the joints can be driven in Gazebo.
-       Starter below shows the shape for the base and joint1 only. -->
+  <xacro:property name="base_r" value="0.09"/>
+  <xacro:property name="base_l" value="0.10"/>
+  <xacro:property name="base_m" value="2.0"/>
+  <xacro:property name="l1_r" value="0.045"/>
+  <xacro:property name="l1_l" value="0.30"/>
+  <xacro:property name="l1_m" value="1.0"/>
+  <xacro:property name="l2_r" value="0.035"/>
+  <xacro:property name="l2_l" value="0.25"/>
+  <xacro:property name="l2_m" value="0.6"/>
+  <xacro:property name="l3_r" value="0.025"/>
+  <xacro:property name="l3_l" value="0.20"/>
+  <xacro:property name="l3_m" value="0.3"/>
 
-  <link name="base_link">
+  <material name="orange"><color rgba="1.0 0.45 0.05 1"/></material>
+  <material name="dark"><color rgba="0.15 0.15 0.17 1"/></material>
+  <material name="silver"><color rgba="0.75 0.77 0.80 1"/></material>
+
+  <!-- Visual-only shapes: upright cylinder, joint motor (cylinder along Y), box. -->
+  <xacro:macro name="cyl" params="z r l mat">
     <visual>
-      <geometry><cylinder radius="0.09" length="0.10"/></geometry>
+      <origin xyz="0 0 ${z}"/>
+      <geometry><cylinder radius="${r}" length="${l}"/></geometry>
+      <material name="${mat}"/>
     </visual>
-    <collision>
-      <geometry><cylinder radius="0.09" length="0.10"/></geometry>
-    </collision>
-    <inertial>
-      <mass value="1.0"/>
-      <inertia ixx="0.002" ixy="0" ixz="0" iyy="0.002" iyz="0" izz="0.002"/>
-    </inertial>
-  </link>
+  </xacro:macro>
+  <xacro:macro name="motor" params="z r l mat">
+    <visual>
+      <origin xyz="0 0 ${z}" rpy="1.5708 0 0"/>
+      <geometry><cylinder radius="${r}" length="${l}"/></geometry>
+      <material name="${mat}"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="box" params="y z size mat">
+    <visual>
+      <origin xyz="0 ${y} ${z}"/>
+      <geometry><box size="${size}"/></geometry>
+      <material name="${mat}"/>
+    </visual>
+  </xacro:macro>
 
-  <!-- TODO: joint1 (base rotation), link1, joint2 (shoulder), link2,
-       joint3 (elbow), link3, transmissions, gazebo_ros_control plugin. -->
+  <!-- Detailed visuals + simple cylinder collision and inertia. -->
+  <xacro:macro name="arm_link" params="name r l m color **shapes">
+    <link name="${name}">
+      <xacro:insert_block name="shapes"/>
+      <collision>
+        <origin xyz="0 0 ${l/2}" rpy="0 0 0"/>
+        <geometry><cylinder radius="${r}" length="${l}"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 ${l/2}" rpy="0 0 0"/>
+        <mass value="${m}"/>
+        <inertia ixx="${m*(3*r*r + l*l)/12}" ixy="0" ixz="0"
+                 iyy="${m*(3*r*r + l*l)/12}" iyz="0"
+                 izz="${m*r*r/2}"/>
+      </inertial>
+    </link>
+    <gazebo reference="${name}">
+      <material>Gazebo/${color}</material>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:macro name="rev_joint" params="name parent child z axis limit effort">
+    <joint name="${name}" type="revolute">
+      <parent link="${parent}"/>
+      <child link="${child}"/>
+      <origin xyz="0 0 ${z}" rpy="0 0 0"/>
+      <axis xyz="${axis}"/>
+      <limit lower="${-limit}" upper="${limit}" effort="${effort}" velocity="2.0"/>
+      <dynamics damping="0.5" friction="0.0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="effort_trans" params="n">
+    <transmission name="joint${n}_trans">
+      <type>transmission_interface/SimpleTransmission</type>
+      <joint name="joint${n}">
+        <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+      </joint>
+      <actuator name="joint${n}_motor">
+        <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+        <mechanicalReduction>1</mechanicalReduction>
+      </actuator>
+    </transmission>
+  </xacro:macro>
+
+  <!-- Anchors base_link to the ground. -->
+  <link name="world"/>
+  <joint name="world_joint" type="fixed">
+    <parent link="world"/>
+    <child link="base_link"/>
+  </joint>
+
+  <xacro:arm_link name="base_link" r="${base_r}" l="${base_l}" m="${base_m}" color="DarkGrey">
+    <shapes>
+      <xacro:cyl z="0.010" r="0.12" l="0.02" mat="dark"/>
+      <xacro:cyl z="0.055" r="0.085" l="0.07" mat="silver"/>
+      <xacro:cyl z="0.095" r="0.07" l="0.01" mat="dark"/>
+    </shapes>
+  </xacro:arm_link>
+  <xacro:arm_link name="link1" r="${l1_r}" l="${l1_l}" m="${l1_m}" color="Orange">
+    <shapes>
+      <xacro:cyl z="0.02" r="0.065" l="0.04" mat="orange"/>
+      <xacro:box y="0.047" z="0.17" size="0.07 0.018 0.27" mat="orange"/>
+      <xacro:box y="-0.047" z="0.17" size="0.07 0.018 0.27" mat="orange"/>
+      <xacro:motor z="0.30" r="0.045" l="0.125" mat="dark"/>
+    </shapes>
+  </xacro:arm_link>
+  <xacro:arm_link name="link2" r="${l2_r}" l="${l2_l}" m="${l2_m}" color="White">
+    <shapes>
+      <xacro:motor z="0" r="0.022" l="0.14" mat="silver"/>
+      <xacro:box y="0" z="0.125" size="0.055 0.065 0.25" mat="silver"/>
+      <xacro:motor z="0.25" r="0.04" l="0.085" mat="dark"/>
+    </shapes>
+  </xacro:arm_link>
+  <xacro:arm_link name="link3" r="${l3_r}" l="${l3_l}" m="${l3_m}" color="Orange">
+    <shapes>
+      <xacro:motor z="0" r="0.022" l="0.10" mat="orange"/>
+      <xacro:cyl z="0.065" r="0.024" l="0.13" mat="orange"/>
+      <xacro:cyl z="0.135" r="0.032" l="0.016" mat="dark"/>
+      <xacro:box y="0" z="0.153" size="0.032 0.085 0.02" mat="dark"/>
+      <xacro:box y="0.028" z="0.182" size="0.022 0.012 0.038" mat="silver"/>
+      <xacro:box y="-0.028" z="0.182" size="0.022 0.012 0.038" mat="silver"/>
+    </shapes>
+  </xacro:arm_link>
+
+  <!-- joint1: base rotation (Z). joint2: shoulder (Y). joint3: elbow (Y). -->
+  <xacro:rev_joint name="joint1" parent="base_link" child="link1" z="${base_l}" axis="0 0 1" limit="3.14" effort="20"/>
+  <xacro:rev_joint name="joint2" parent="link1" child="link2" z="${l1_l}" axis="0 1 0" limit="2.35" effort="20"/>
+  <xacro:rev_joint name="joint3" parent="link2" child="link3" z="${l2_l}" axis="0 1 0" limit="2.35" effort="10"/>
+
+  <xacro:effort_trans n="1"/>
+  <xacro:effort_trans n="2"/>
+  <xacro:effort_trans n="3"/>
+
+  <gazebo>
+    <plugin name="gazebo_ros_control" filename="libgazebo_ros_control.so">
+      <robotNamespace>/</robotNamespace>
+    </plugin>
+  </gazebo>
 
 </robot>
