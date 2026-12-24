@@ -1,17 +1,24 @@
-# Fuzzy controller parameters, loaded onto the Parameter Server under /fuzzy.
-# Seven membership levels: NB NM NS ZE PS PM PB.
 fuzzy:
   tolerance_rad: 0.02
-  timeout_sec: 15.0
+  timeout_sec: 45.0
+  gravity:
+    acceleration: 9.81
+    link2_mass: 0.6
+    link3_mass: 0.3
+    link2_length: 0.25
+    link3_length: 0.20
   joint1:
     error: {real_max: 3.14, scaled_max: 1.0}
-    error_rate: {real_max: 1.5, scaled_max: 1.0}
-    output: {real_max: 30.0, scaled_max: 1.0}
+    error_rate: {real_max: 10.0, scaled_max: 1.0}
+    output: {real_max: 0.7, scaled_max: 1.0}
+    velocity_damping: 0.0
   joint2:
     error: {real_max: 2.35, scaled_max: 1.0}
-    error_rate: {real_max: 1.2, scaled_max: 1.0}
-    output: {real_max: 25.0, scaled_max: 1.0}
+    error_rate: {real_max: 10.0, scaled_max: 1.0}
+    output: {real_max: 0.7, scaled_max: 1.0}
+    velocity_damping: 0.0
   joint3:
     error: {real_max: 2.35, scaled_max: 1.0}
-    error_rate: {real_max: 1.0, scaled_max: 1.0}
-    output: {real_max: 12.0, scaled_max: 1.0}
+    error_rate: {real_max: 10.0, scaled_max: 1.0}
+    output: {real_max: 0.7, scaled_max: 1.0}
+    velocity_damping: 0.0
