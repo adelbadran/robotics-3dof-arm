@@ -4,16 +4,15 @@ A 3-DOF robotic arm simulated in Gazebo and controlled with a
 fuzzy-logic controller, built on ROS.
 
 The arm has three revolute joints (base, shoulder, elbow). A
-commander sends target poses, inverse kinematics converts them to
-joint angles, and a fuzzy controller drives each joint to its
-target while the arm state is published back for monitoring.
+commander sends named target poses from `config/poses.yaml`, and a
+fuzzy controller drives each joint to its target while the measured
+arm state is published back for monitoring.
 
 ## Stack
 
 - ROS (catkin) — nodes, messages, services
 - Gazebo — physics simulation and visualization
 - Python — controller, commander, fuzzy logic
-- scikit-fuzzy — fuzzy inference
 
 ## Quick start
 
@@ -46,6 +45,14 @@ rosmsg show robotics_3dof_arm/ArmStatus
 rossrv show robotics_3dof_arm/MoveToPose
 roslaunch robotics_3dof_arm arm_simulation.launch
 ```
+
+In a second terminal, after sourcing the workspace:
+
+```bash
+rosrun robotics_3dof_arm user_commander_node.py
+```
+
+Type `home`, `pick`, `place`, or `wave`.
 
 Setup guides: [clone version](docs/SETUP-CLONE.md) (fastest) or
 [detailed manual version](docs/SETUP-MANUAL.md) (build every file
