@@ -26,7 +26,7 @@
   <node name="spawn_arm"
         pkg="gazebo_ros"
         type="spawn_model"
-        args="-urdf -param robot_description -model arm_3dof -z 0.05"
+        args="-urdf -param robot_description -model arm_3dof -z 0.0"
         output="screen"/>
 
   <!-- Start joint controllers -->
