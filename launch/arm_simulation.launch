@@ -1,24 +1,44 @@
 <launch>
-  <!-- STARTER SKELETON.
-       TODO (integration owner): one roslaunch command that
-       1. starts Gazebo (custom world via the world argument),
-       2. loads the robot XACRO description,
-       3. loads the YAML configurations onto the Parameter Server,
-       4. spawns the robot and the joint controllers,
-       5. starts the Python nodes. -->
-
   <arg name="world" default="$(find robotics_3dof_arm)/worlds/arm_world.world"/>
 
+  <!-- Robot description -->
   <param name="robot_description"
          command="$(find xacro)/xacro $(find robotics_3dof_arm)/urdf/arm_3dof.xacro"/>
 
+  <!-- Load project configurations -->
   <rosparam file="$(find robotics_3dof_arm)/config/fuzzy_config.yaml" command="load"/>
   <rosparam file="$(find robotics_3dof_arm)/config/poses.yaml" command="load"/>
+  <rosparam file="$(find robotics_3dof_arm)/config/controllers.yaml" command="load"/>
 
+  <!-- Start Gazebo -->
   <include file="$(find gazebo_ros)/launch/empty_world.launch">
     <arg name="world_name" value="$(arg world)"/>
     <arg name="use_sim_time" value="true"/>
   </include>
 
-  <!-- TODO: spawn_model node, controller spawner, project nodes. -->
+  <!-- Publish robot transforms -->
+  <node name="robot_state_publisher"
+        pkg="robot_state_publisher"
+        type="robot_state_publisher"
+        output="screen"/>
+
+  <!-- Spawn robot in Gazebo -->
+  <node name="spawn_arm"
+        pkg="gazebo_ros"
+        type="spawn_model"
+        args="-urdf -param robot_description -model arm_3dof -z 0.05"
+        output="screen"/>
+
+  <!-- Start joint controllers -->
+  <node name="controller_spawner"
+        pkg="controller_manager"
+        type="spawner"
+        args="--timeout 60 joint_state_controller joint1_effort_controller joint2_effort_controller joint3_effort_controller"
+        output="screen"/>
+
+  <!-- Start arm controller -->
+  <node name="arm_controller"
+        pkg="robotics_3dof_arm"
+        type="arm_controller_node.py"
+        output="screen"/>
 </launch>
