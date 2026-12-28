@@ -70,6 +70,8 @@ decided by real feedback, not by the command that was sent.
 
 ## System Architecture
 
+<img src="docs/screenshots/architecture.svg" alt="System architecture block diagram" width="100%">
+
 ```text
 user_commander_node ──/move_to_pose──▶ arm_controller_node
                                             │  fuzzy effort (50 Hz)
@@ -136,6 +138,12 @@ output bound. The rule logic follows the combined offset of error and
 error rate, so a large error still brakes toward ZE when the joint is
 already rushing back, which limits overshoot.
 
+Membership functions for error, error rate and output:
+
+| Error | Error Rate | Output |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/mf-error.svg" alt="Error membership functions" width="100%"> | <img src="docs/screenshots/mf-rate.svg" alt="Error rate membership functions" width="100%"> | <img src="docs/screenshots/mf-output.svg" alt="Output membership functions" width="100%"> |
+
 Rule base (rows: error, columns: error rate, cells: output — NB/NS/ZE/PS/PB
 subset of the implemented 49 rules):
 
@@ -172,6 +180,12 @@ error rate = 0 gives an effort of **0.5957** with joint2 scaling.
   `robot_state_publisher`, spawns the arm, spawns the joint-state and
   effort controllers, and starts the controller node — one command total.
 
+Node flowcharts:
+
+| `arm_controller_node` | `user_commander_node` |
+| :---: | :---: |
+| <img src="docs/screenshots/flow-controller.svg" alt="Controller node flowchart" width="100%"> | <img src="docs/screenshots/flow-commander.svg" alt="Commander node flowchart" width="100%"> |
+
 ## Real Joint Feedback
 
 `joint_state_controller` publishes the real simulated joint positions and
@@ -182,9 +196,20 @@ Success is returned only when a feedback message received after the
 request started shows all three joints within tolerance; if feedback stops
 for more than 5 s the request fails with *"lost /joint_states feedback"*
 instead of falsely reporting success — observed in practice when the
-simulation was stopped while the commander kept running. Comparing the
-`pick` target `[0.6, 1.3, 1.4]` with the final recorded `/joint_states`
-values, every joint error was below the 0.02 rad tolerance.
+simulation was stopped while the commander kept running. Measured vs target comparison for the `pick` pose, from the recorded
+`/joint_states` rosbag (home → pick):
+
+<img src="docs/screenshots/measured-vs-target.svg" alt="Measured vs target joint angles" width="100%">
+
+| Joint | Target (rad) | Measured (rad) | Error (rad) | Within 0.02 rad? |
+| --- | ---: | ---: | ---: | :---: |
+| Joint 1 | 0.600 | 0.595 | 0.0053 | ✅ |
+| Joint 2 | 1.300 | 1.296 | 0.0042 | ✅ |
+| Joint 3 | 1.400 | 1.397 | 0.0035 | ✅ |
+
+Every joint error was below the 0.02 rad success tolerance, which is how
+the controller decided the pose was reached — from measured feedback, not
+from the commanded values.
 
 ## Project Structure
 
