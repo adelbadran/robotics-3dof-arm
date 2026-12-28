@@ -37,7 +37,16 @@ compensation, velocity damping and closed-loop real joint feedback.
 - [Getting Started](#getting-started)
 - [Usage](#usage)
 - [Results](#results)
+- [Interfaces Reference](#interfaces-reference)
+- [Configuration Reference](#configuration-reference)
+- [Control Loop in Detail](#control-loop-in-detail)
+- [Validation and Failure Modes](#validation-and-failure-modes)
+- [Testing](#testing)
+- [Troubleshooting](#troubleshooting)
+- [Tuning Guide](#tuning-guide)
+- [Design Decisions](#design-decisions)
 - [Limitations](#limitations)
+- [Future Work](#future-work)
 - [License](#license)
 
 ## Overview
@@ -282,6 +291,179 @@ All three joints reached the pick target with no overshoot and
 steady-state error below 0.006 rad — well inside the 0.02 rad success
 tolerance.
 
+## Interfaces Reference
+
+### Service: `/move_to_pose` (`MoveToPose.srv`)
+
+| Direction | Field | Type | Meaning |
+| --- | --- | --- | --- |
+| Request | `pose_name` | `string` | Named pose to move to (`home`, `pick`, `place`) |
+| Response | `success` | `bool` | `true` only when fresh feedback proves every joint is within tolerance |
+| Response | `message` | `string` | Human-readable result or failure reason |
+
+Call it directly without the commander:
+
+```bash
+rosservice call /move_to_pose "pose_name: 'pick'"
+```
+
+### Topic: `/arm_status` (`ArmStatus.msg`, 10 Hz)
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `j1`, `j2`, `j3` | `float64` | Measured joint angles in radians, taken from `/joint_states` |
+| `state` | `string` | `idle` or `moving` |
+
+### Topics
+
+| Topic | Type | Publisher | Subscriber | Rate |
+| --- | --- | --- | --- | --- |
+| `/joint_states` | `sensor_msgs/JointState` | `joint_state_controller` | `arm_controller`, `robot_state_publisher` | 50 Hz |
+| `/jointX_effort_controller/command` | `std_msgs/Float64` | `arm_controller` | effort controller of joint X | 50 Hz while moving |
+| `/arm_status` | `ArmStatus` | `arm_controller` | any monitor | 10 Hz |
+
+### Parameters (Parameter Server)
+
+| Parameter | Source file | Contents |
+| --- | --- | --- |
+| `/poses` | `config/poses.yaml` | Named poses as `[joint1, joint2, joint3]` radians |
+| `/fuzzy` | `config/fuzzy_config.yaml` | Tolerance, timeout, gravity data, per-joint scaling and damping |
+| controller definitions | `config/controllers.yaml` | `joint_state_controller` plus one effort controller per joint |
+
+Inspect them live with `rosparam list` and `rosparam get /poses`.
+
+## Configuration Reference
+
+All tuning lives in `config/fuzzy_config.yaml` — no recompilation needed,
+just relaunch:
+
+| Key | Value | Effect |
+| --- | --- | --- |
+| `fuzzy.tolerance_rad` | 0.02 | Maximum per-joint error (rad) that still counts as "reached" |
+| `fuzzy.timeout_sec` | 25.0 | A move that has not converged by then fails with a timeout |
+| `fuzzy.gravity.acceleration` | 9.81 | Gravity used by the compensation model (m/s²) |
+| `fuzzy.gravity.link2_mass` / `link3_mass` | 0.6 / 0.3 kg | Link masses in the gravity model |
+| `fuzzy.gravity.link2_length` / `link3_length` | 0.25 / 0.20 m | Link lengths in the gravity model |
+| `fuzzy.jointX.error.real_max` | 3.14 (j1), 2.35 (j2, j3) | Error that maps to the edge of the fuzzy universe |
+| `fuzzy.jointX.error_rate.real_max` | 15.0 | Error rate (rad/s) that maps to the universe edge |
+| `fuzzy.jointX.output.real_max` | 1.4 | Effort produced by a full-scale fuzzy output |
+| `fuzzy.jointX.velocity_damping` | 0.02 | Effort subtracted per rad/s of measured joint velocity |
+
+Poses are edited in `config/poses.yaml`; every value must stay inside the
+joint limits (joint1 ±3.14 rad, joint2/joint3 ±2.35 rad) or the request
+is rejected before any motion.
+
+## Control Loop in Detail
+
+One move, end to end:
+
+1. **Request** — the commander (or any service client) sends a pose name
+   to `/move_to_pose`.
+2. **Validation** — the controller checks the name exists in `/poses`,
+   that it holds exactly three finite numbers, and that each target is
+   inside its joint limits. Any failure returns `success: false`
+   immediately and the arm does not move.
+3. **Feedback check** — the move only starts from fresh `/joint_states`
+   data; stale or missing feedback fails the request instead of driving
+   the arm blind.
+4. **50 Hz loop** — for each joint independently:
+   - error `e = target − measured angle`,
+     error rate `de = −measured velocity`;
+   - both are clamped and scaled onto [-1, 1];
+   - the 49-rule Mamdani engine fuzzifies, infers with min/max and
+     defuzzifies by centroid;
+   - gravity compensation (joint2/joint3) is added and velocity
+     damping subtracted;
+   - the result is clamped to the joint effort limit and published as
+     `std_msgs/Float64` to that joint's effort controller.
+5. **Success** — when fresh feedback shows all three joints within
+   0.02 rad of target, the service returns `success: true`.
+6. **Failure exits** — 25 s timeout, or feedback lost for more than
+   5 s, both return `success: false` with the reason in `message`.
+
+Because success is decided by measured feedback — not by elapsed time or
+by the commanded values — a blocked or stalled arm can never be reported
+as having reached its pose.
+
+## Validation and Failure Modes
+
+| Situation | Behaviour |
+| --- | --- |
+| Unknown pose name | Rejected, `success: false`, no motion |
+| Pose with wrong length or non-numeric values | Rejected before motion |
+| Target outside joint limits | Rejected before motion |
+| No `/joint_states` feedback at start | Request fails, arm is not driven blind |
+| Feedback lost mid-move (> 5 s) | Move aborted with failure message |
+| Target not reached within 25 s | Timeout failure message |
+| Gazebo paused / simulation stopped | Feedback stops updating, so the move fails safely |
+
+## Testing
+
+The fuzzy engine is ROS-free (`scripts/fuzzy_core.py`), so it is unit
+tested without a running simulation:
+
+```bash
+cd ~/catkin_ws/src/robotics-3dof-arm
+python3 -m pytest scripts/test_fuzzy_core.py tests/ -v
+```
+
+Coverage includes membership-function values at the centres and edges,
+rule firing and aggregation, centroid defuzzification, output scaling,
+the documented sample check (error 1.0 rad, error rate 0 → effort
+0.5957 for joint2 scaling), and controller-level request validation.
+
+Manual end-to-end check after launching: run `home`, then `pick`, then
+`place`, then an invalid name such as `unknown`, watching
+`rostopic echo /arm_status` in parallel — the state flips to `moving`,
+the measured angles converge to the pose values, and the invalid request
+is rejected without motion.
+
+## Troubleshooting
+
+| Symptom | Likely cause and fix |
+| --- | --- |
+| `Resource not found: xacro` / `gazebo_ros` | Missing ROS packages — install `ros-noetic-xacro`, `ros-noetic-gazebo-ros`, `ros-noetic-gazebo-ros-control`, `ros-noetic-controller-manager`, `ros-noetic-joint-state-controller`, `ros-noetic-effort-controllers`, `ros-noetic-robot-state-publisher` |
+| `failed to contact master` | The launch file is not running — start `roslaunch` first and wait for Gazebo before the commander |
+| "already exists" node errors | A previous launch is still alive — stop it (`pkill -f arm_simulation.launch; pkill gzserver; pkill gzclient`) and launch once |
+| Arm moves slowly or unevenly | Expected: gravity compensation assists motion toward upright and opposes motion away from it, so `home` is faster than `pick`/`place`; a loaded VM also slows Gazebo physics |
+| Move times out | Check `/joint_states` is updating (`rostopic hz /joint_states`, expect ~50 Hz) and that Gazebo is not paused |
+| Package not found after cloning | The repo must sit in `~/catkin_ws/src/`, then `catkin_make` and `source devel/setup.bash` in every new terminal |
+
+## Tuning Guide
+
+Change one variable at a time in `config/fuzzy_config.yaml`, relaunch,
+and re-run the same `home → pick` motion so results stay comparable:
+
+- **Faster response** — raise `output.real_max` in small steps; watch for
+  overshoot and oscillation near the target.
+- **Softer arrival** — raise `velocity_damping`; too much makes the arm
+  sluggish and can stall it short of the tolerance band.
+- **Earlier/later saturation** — lower `error.real_max` makes the
+  controller react strongly to smaller errors; raise it for gentler
+  behaviour far from the target.
+- **Success strictness** — lower `tolerance_rad` for a tighter finish,
+  but keep it above the steady-state error the loop actually achieves
+  (measured below 0.006 rad) or moves will time out.
+
+## Design Decisions
+
+- **Effort control, not position control** — the fuzzy controller outputs
+  torque-like effort, which is what makes gravity compensation and
+  velocity damping meaningful additions on top of the fuzzy output.
+- **Independent joint controllers** — one shared fuzzy engine instance
+  per joint keeps the design simple and the rule base interpretable,
+  at the cost of ignoring dynamic coupling between links.
+- **Feedback-decided success** — reaching a pose is proven by measured
+  `/joint_states`, never assumed from commands or timers.
+- **Configuration over code** — poses, scaling, tolerance, timeout and
+  gravity data all live in YAML on the Parameter Server, so behaviour
+  changes never require editing Python.
+- **ROS-free fuzzy core** — `fuzzy_core.py` has no ROS imports, so the
+  inference maths is unit-testable and reusable outside the simulation.
+- **Simple collision geometry** — one cylinder per link keeps Gazebo
+  physics fast and stable while visuals stay detailed.
+
+
 ## Limitations
 
 - Joints are controlled independently: no full dynamic coupling model
@@ -290,6 +472,13 @@ tolerance.
   motion toward upright and opposes motion away from it, so returning
   `home` is faster than moving to `pick`/`place`.
 - Performance was measured for one home → pick motion only.
+
+## Future Work
+
+- Trajectory planning between poses instead of independent joint moves
+- Full dynamic model with coupling compensation
+- Performance measurement across all pose pairs, not only home → pick
+- Cartesian (end-effector) goals via inverse kinematics
 
 ## License
 
