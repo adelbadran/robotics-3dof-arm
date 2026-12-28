@@ -87,3 +87,9 @@ robotics-3dof-arm/
 Work on a branch named `feature/<name>-<topic>`, commit in small
 steps, and open a pull request to `main`. One review minimum
 before merging. Pull `main` before starting new work.
+## Project report
+
+Fuzzy-Logic Control of a 3-DOF Robotic Arm in ROS and Gazebo — Team 11.
+
+- Report: `robotics-report-review.pdf` (submitted with the project form)
+- Project files (Drive): https://drive.google.com/drive/folders/1YwF0JkM-hXEh5KwRgqjproNZZcJbahkZ?usp=drive_link
