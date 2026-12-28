@@ -29,29 +29,20 @@ expert rules — *"if the error is large and the joint is not already rushing
 back, push hard; if the error is small, push gently"* — can be encoded
 directly, without an exact dynamic model.
 
-We built a 3-DOF arm (base, shoulder, elbow) as a Xacro model running in
-Gazebo under `gazebo_ros_control` effort controllers. You type a pose name
-— `home`, `pick` or `place` — and the arm moves there under fuzzy control.
-A pose counts as reached only when the **measured** joint angles from
-`/joint_states` are all within **0.02 rad** of the target, so success is
-decided by real feedback, not by the command that was sent.
+We built a 3-DOF arm (base, shoulder, elbow) as a Xacro model in Gazebo.
+Type a pose name — `home`, `pick` or `place` — and the arm moves there
+under fuzzy control, with success decided by measured joint feedback.
 
 ## What We Built
 
-- **Robot model** — Xacro arm with three revolute joints, effort
-  transmissions, collision cylinders and cylinder inertia.
-- **Fuzzy controller** — 49-rule Mamdani engine (7 triangular sets:
-  NB, NM, NS, ZE, PS, PM, PB) running per joint at 50 Hz, plus gravity
+- **Robot model** — Xacro arm, three revolute joints, effort transmissions.
+- **Fuzzy controller** — 49-rule Mamdani engine per joint, with gravity
   compensation and velocity damping.
-- **Real joint feedback** — the control loop and the success check both
-  read `/joint_states`; if feedback is lost for over 5 s the request fails
-  instead of reporting a false success.
-- **Custom interfaces** — `MoveToPose.srv` for pose requests and
-  `ArmStatus.msg` publishing measured angles and state.
-- **Terminal commander** — type a pose name, get a success/failure reply;
-  unknown poses are rejected without moving the arm.
-- **One launch file** — Gazebo, the model, the controllers and the control
-  node all start together.
+- **Real joint feedback** — measured `/joint_states` closes the loop and
+  decides success; lost feedback fails the request.
+- **Custom interfaces** — `MoveToPose.srv` and `ArmStatus.msg`.
+- **Terminal commander and one launch file** — type a pose name; Gazebo,
+  model, controllers and control node start together.
 
 ## Screenshots
 
@@ -72,17 +63,6 @@ decided by real feedback, not by the command that was sent.
 
 <img src="docs/screenshots/architecture.svg" alt="System architecture block diagram" width="100%">
 
-```text
-user_commander_node ──/move_to_pose──▶ arm_controller_node
-                                            │  fuzzy effort (50 Hz)
-                                            ▼
-                                    effort controllers
-                                            │
-                                            ▼
-                                      Gazebo arm
-                                            │  /joint_states
-                                            └──▶ back to controller
-```
 
 The commander calls the `/move_to_pose` service (`pose_name` in,
 `success` + `message` out). The controller looks the pose up on the
@@ -196,20 +176,19 @@ Success is returned only when a feedback message received after the
 request started shows all three joints within tolerance; if feedback stops
 for more than 5 s the request fails with *"lost /joint_states feedback"*
 instead of falsely reporting success — observed in practice when the
-simulation was stopped while the commander kept running. Measured vs target comparison for the `pick` pose, from the recorded
+simulation was stopped while the commander kept running.
+
+Measured vs target comparison for the `pick` pose, from the recorded
 `/joint_states` rosbag (home → pick):
 
 <img src="docs/screenshots/measured-vs-target.svg" alt="Measured vs target joint angles" width="100%">
 
 | Joint | Target (rad) | Measured (rad) | Error (rad) | Within 0.02 rad? |
 | --- | ---: | ---: | ---: | :---: |
-| Joint 1 | 0.600 | 0.595 | 0.0053 | ✅ |
-| Joint 2 | 1.300 | 1.296 | 0.0042 | ✅ |
-| Joint 3 | 1.400 | 1.397 | 0.0035 | ✅ |
+| Joint 1 | 0.600 | 0.595 | 0.0053 | Yes |
+| Joint 2 | 1.300 | 1.296 | 0.0042 | Yes |
+| Joint 3 | 1.400 | 1.397 | 0.0035 | Yes |
 
-Every joint error was below the 0.02 rad success tolerance, which is how
-the controller decided the pose was reached — from measured feedback, not
-from the commanded values.
 
 ## Project Structure
 
@@ -276,11 +255,11 @@ rosrun robotics_3dof_arm user_commander_node.py
 
 | Test | Input | Observed | Result |
 | --- | --- | --- | --- |
-| Move to home | `home` | Reached home | ✅ Pass |
-| Move to pick | `pick` | Reached pick | ✅ Pass |
-| Move to place | `place` | Reached place | ✅ Pass |
-| Invalid pose | `unknown` | "Unknown pose", arm did not move | ✅ Pass |
-| Lost joint feedback | Stop simulation, request pose | Lost-feedback failure | ✅ Pass |
+| Move to home | `home` | Reached home | Pass |
+| Move to pick | `pick` | Reached pick | Pass |
+| Move to place | `place` | Reached place | Pass |
+| Invalid pose | `unknown` | "Unknown pose", arm did not move | Pass |
+| Lost joint feedback | Stop simulation, request pose | Lost-feedback failure | Pass |
 
 Home → pick performance, measured from a recorded `/joint_states` rosbag:
 
@@ -290,8 +269,6 @@ Home → pick performance, measured from a recorded `/joint_states` rosbag:
 | Joint 2 | 1.98 | 3.74 | 0.0 | 0.0042 |
 | Joint 3 | 2.28 | 4.06 | 0.0 | 0.0035 |
 
-All three joints reached the target with no overshoot and steady-state
-error below 0.006 rad — well inside the 0.02 rad success tolerance.
 
 ## Problems, Limitations and Conclusion
 
@@ -305,15 +282,11 @@ error below 0.006 rad — well inside the 0.02 rad success tolerance.
 - **Duplicate launch errors and lag** occurred when an old Gazebo was
   still running; solved by stopping it and running exactly one launch.
 
-The project achieved its objectives: a 3-DOF Xacro arm with effort
-transmissions, a 49-rule fuzzy controller with gravity compensation,
-custom interfaces, controller and commander nodes, one-command launch, and
-real joint feedback deciding success within 0.02 rad. Limitations: joints
-are controlled independently (no trajectory planning, so paths are not
-straight lines in task space), speed is uneven between poses, and
-performance was measured for one home-to-pick motion. Natural next steps:
-measure every pose, tune gravity/output scaling per joint for uniform
-speed, and add smooth trajectory interpolation between poses.
+Limitations: joints are controlled independently (no trajectory planning,
+so paths are not straight lines in task space), speed is uneven between
+poses, and performance was measured for one home-to-pick motion. Next
+steps: measure every pose, tune gravity/output scaling per joint for
+uniform speed, and add smooth trajectory interpolation between poses.
 
 ## License
 
