@@ -22,12 +22,19 @@ compensation, velocity damping and closed-loop real joint feedback.
 
 ## Overview
 
+Controlling a robot arm joint is nonlinear: the gravity load changes with
+posture, the links are coupled, and a controller tuned for one pose can be
+sluggish or oscillatory in another. Fuzzy logic fits this problem because
+expert rules — *"if the error is large and the joint is not already rushing
+back, push hard; if the error is small, push gently"* — can be encoded
+directly, without an exact dynamic model.
+
 We built a 3-DOF arm (base, shoulder, elbow) as a Xacro model running in
-Gazebo under `gazebo_ros_control` effort controllers. You type a pose
-name — `home`, `pick` or `place` — and the arm moves there under fuzzy
-control. A pose counts as reached only when the **measured** joint
-angles from `/joint_states` are all within **0.02 rad** of the target,
-so success is decided by real feedback, not by the command that was sent.
+Gazebo under `gazebo_ros_control` effort controllers. You type a pose name
+— `home`, `pick` or `place` — and the arm moves there under fuzzy control.
+A pose counts as reached only when the **measured** joint angles from
+`/joint_states` are all within **0.02 rad** of the target, so success is
+decided by real feedback, not by the command that was sent.
 
 ## What We Built
 
@@ -37,14 +44,14 @@ so success is decided by real feedback, not by the command that was sent.
   NB, NM, NS, ZE, PS, PM, PB) running per joint at 50 Hz, plus gravity
   compensation and velocity damping.
 - **Real joint feedback** — the control loop and the success check both
-  read `/joint_states`; if feedback is lost for over 5 s the request
-  fails instead of reporting a false success.
+  read `/joint_states`; if feedback is lost for over 5 s the request fails
+  instead of reporting a false success.
 - **Custom interfaces** — `MoveToPose.srv` for pose requests and
   `ArmStatus.msg` publishing measured angles and state.
 - **Terminal commander** — type a pose name, get a success/failure reply;
   unknown poses are rejected without moving the arm.
-- **One launch file** — Gazebo, the model, the controllers and the
-  control node all start together.
+- **One launch file** — Gazebo, the model, the controllers and the control
+  node all start together.
 
 ## Screenshots
 
@@ -61,7 +68,7 @@ so success is decided by real feedback, not by the command that was sent.
 
 <img src="docs/screenshots/joint-response.svg" alt="Joint response curves" width="100%">
 
-## How It Works
+## System Architecture
 
 ```text
 user_commander_node ──/move_to_pose──▶ arm_controller_node
@@ -75,25 +82,109 @@ user_commander_node ──/move_to_pose──▶ arm_controller_node
                                             └──▶ back to controller
 ```
 
-1. The commander sends the pose name through the `/move_to_pose` service.
-2. The controller loads the target angles from the Parameter Server
-   (`config/poses.yaml`) and validates them against the joint limits.
-3. For each joint it computes the error and error rate from the measured
-   `/joint_states`, runs the fuzzy engine, adds gravity compensation,
-   subtracts velocity damping, and publishes the effort command.
-4. It repeats at 50 Hz until every joint is within 0.02 rad of target
-   (success), the 25 s timeout expires, or feedback is lost (failure).
-5. Measured angles and state are published on `/arm_status`.
+The commander calls the `/move_to_pose` service (`pose_name` in,
+`success` + `message` out). The controller looks the pose up on the
+Parameter Server (`/poses`, loaded from `poses.yaml`), validates it, then
+repeatedly computes a fuzzy effort for each joint from the measured
+`/joint_states` feedback and publishes `std_msgs/Float64` commands to the
+effort controllers. `joint_state_controller` publishes the real joint
+positions and velocities at 50 Hz, and the controller publishes measured
+angles plus state (`idle`/`moving`) on `/arm_status`.
 
-**Fuzzy details:** error and error rate are scaled onto [-1, 1]; seven
-triangular membership functions cover each input and the output, giving
-a 7×7 = 49-rule base. Inference is Mamdani (min/max) and
-defuzzification is the centroid method. Sample check: error = 1.0 rad,
-error rate = 0 gives an effort of **0.5957** for joint 2 scaling.
+## Robot Model
 
-**Robot details:** link lengths 0.30 / 0.25 / 0.20 m, masses
-1.0 / 0.6 / 0.3 kg. Joint limits are ±3.14 rad (base) and ±2.35 rad
-(shoulder, elbow), with effort limits 20 / 20 / 10.
+A fixed `base_link` carries three moving links: `joint1` rotates about Z
+(base), `joint2` and `joint3` about Y (shoulder, elbow). Link lengths are
+0.30 / 0.25 / 0.20 m with masses 1.0 / 0.6 / 0.3 kg. Each link has detailed
+visual shapes but one simple collision cylinder, keeping physics fast and
+stable. Inertia uses the solid-cylinder formulas
+`Ixx = Iyy = m(3r² + l²)/12` and `Izz = mr²/2`. Every joint has damping 0.5
+and a `SimpleTransmission` on the effort interface, exposed to
+`ros_control` by the `gazebo_ros_control` plugin.
+
+| Joint | Parent → Child | Axis | Limits (rad) | Effort | Velocity |
+| --- | --- | :---: | :---: | :---: | :---: |
+| joint1 | base_link → link1 | Z | ±3.14 | 20 | 2.0 |
+| joint2 | link1 → link2 | Y | ±2.35 | 20 | 2.0 |
+| joint3 | link2 → link3 | Y | ±2.35 | 10 | 2.0 |
+
+## Configuration and Interfaces
+
+- **`config/poses.yaml`** — named target poses in radians: `home`
+  `[0.0, 0.0, 0.0]`, `pick` `[0.6, 1.3, 1.4]`, `place` `[-0.6, 1.1, 1.2]`.
+- **`config/fuzzy_config.yaml`** — per-joint scaling onto the fuzzy
+  universe [-1, 1] (error bound 3.14/2.35 rad, error-rate bound
+  15.0 rad/s, output bound 1.4), success tolerance 0.02 rad, 25 s timeout,
+  velocity damping 0.02, and gravity-compensation parameters.
+- **`msg/ArmStatus.msg`** — measured `j1, j2, j3` angles and `state`.
+- **`srv/MoveToPose.srv`** — `string pose_name` → `bool success`,
+  `string message`.
+
+## Fuzzy Controller
+
+Each joint is controlled independently by the same engine
+(`scripts/fuzzy_core.py`, ROS-free and unit-tested). The inputs are
+position error `e = target − measured` and error rate
+`de = −measured velocity` — using measured velocity avoids the spikes that
+differentiating the error each tick produced. Both inputs are clamped and
+scaled onto [-1, 1]. Seven triangular membership functions (NB, NM, NS,
+ZE, PS, PM, PB) are centred at -1, -2/3, -1/3, 0, 1/3, 2/3 and 1 with
+half-width 1/3, for error, error rate and output alike — a 7×7 = 49-rule
+base. Inference is Mamdani (min/max); defuzzification is the centroid
+method, `u = Σ(strengthᵢ × centreᵢ) / Σ(strengthᵢ)`, scaled back by the
+output bound. The rule logic follows the combined offset of error and
+error rate, so a large error still brakes toward ZE when the joint is
+already rushing back, which limits overshoot.
+
+Rule base (rows: error, columns: error rate, cells: output — NB/NS/ZE/PS/PB
+subset of the implemented 49 rules):
+
+| e \ de | NB | NS | ZE | PS | PB |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| **NB** | NB | NB | NB | NM | ZE |
+| **NS** | NB | NM | NS | ZE | PM |
+| **ZE** | NB | NS | ZE | PS | PB |
+| **PS** | NM | ZE | PS | PM | PB |
+| **PB** | ZE | PM | PB | PB | PB |
+
+The controller then adds gravity compensation for joint2/joint3, subtracts
+velocity damping (`0.02 × velocity`), and clamps the final effort to the
+joint limits (20, 20, 10). Tuning was done through the YAML scaling values
+rather than the rules: the output bound was doubled during development
+(0.7 → 1.4) because motion was too slow. Sample check: error = 1.0 rad,
+error rate = 0 gives an effort of **0.5957** with joint2 scaling.
+
+## Nodes and Launch
+
+- **`arm_controller_node`** — service server for `/move_to_pose`. Rejects
+  unknown names, malformed values and out-of-limit targets without moving,
+  then runs a 50 Hz loop: read `/joint_states`, compute fuzzy effort +
+  gravity compensation − damping, publish the three effort commands, and
+  check whether fresh feedback (received after the request started) shows
+  every joint within 0.02 rad. Fails clearly on the 25 s timeout or if
+  feedback is lost for over 5 s, keeps holding the pose after success, and
+  publishes `/arm_status` every 0.1 s.
+- **`user_commander_node`** — separate terminal interface: waits for the
+  service, lists pose names from `/poses`, validates input locally, calls
+  the service and prints the reply, handling exceptions without crashing.
+- **`launch/arm_simulation.launch`** — sets `robot_description` from the
+  Xacro, loads the three YAML files, starts Gazebo with the world, starts
+  `robot_state_publisher`, spawns the arm, spawns the joint-state and
+  effort controllers, and starts the controller node — one command total.
+
+## Real Joint Feedback
+
+`joint_state_controller` publishes the real simulated joint positions and
+velocities on `/joint_states` at 50 Hz. Measured positions close the fuzzy
+loop, measured velocities provide the error-rate input and damping term,
+and `/arm_status` reports measured angles rather than commanded ones.
+Success is returned only when a feedback message received after the
+request started shows all three joints within tolerance; if feedback stops
+for more than 5 s the request fails with *"lost /joint_states feedback"*
+instead of falsely reporting success — observed in practice when the
+simulation was stopped while the commander kept running. Comparing the
+`pick` target `[0.6, 1.3, 1.4]` with the final recorded `/joint_states`
+values, every joint error was below the 0.02 rad tolerance.
 
 ## Project Structure
 
@@ -129,8 +220,8 @@ robotics-3dof-arm/                  # this repository = the ROS package
 
 ## How to Run
 
-ROS 1 Noetic on Ubuntu 20.04. This repository is the ROS package
-itself, so clone it inside the catkin workspace `src` folder:
+ROS 1 Noetic on Ubuntu 20.04. This repository is the ROS package itself, so
+clone it inside the catkin workspace `src` folder:
 
 ```bash
 mkdir -p ~/catkin_ws/src
@@ -164,7 +255,7 @@ rosrun robotics_3dof_arm user_commander_node.py
 | Move to pick | `pick` | Reached pick | ✅ Pass |
 | Move to place | `place` | Reached place | ✅ Pass |
 | Invalid pose | `unknown` | "Unknown pose", arm did not move | ✅ Pass |
-| Lost joint feedback | Stop simulation, request pose | Failure message | ✅ Pass |
+| Lost joint feedback | Stop simulation, request pose | Lost-feedback failure | ✅ Pass |
 
 Home → pick performance, measured from a recorded `/joint_states` rosbag:
 
@@ -176,6 +267,28 @@ Home → pick performance, measured from a recorded `/joint_states` rosbag:
 
 All three joints reached the target with no overshoot and steady-state
 error below 0.006 rad — well inside the 0.02 rad success tolerance.
+
+## Problems, Limitations and Conclusion
+
+- **Missing ROS packages** made the build/launch fail with "Resource not
+  found" errors; solved by installing the `ros-noetic-*` packages and
+  sourcing `/opt/ros/noetic/setup.bash` before building.
+- **Uneven speed between poses** — returning home is faster than moving to
+  pick/place because gravity compensation assists motion toward upright
+  and opposes motion away from it; left as a per-joint tuning item rather
+  than changed untested.
+- **Duplicate launch errors and lag** occurred when an old Gazebo was
+  still running; solved by stopping it and running exactly one launch.
+
+The project achieved its objectives: a 3-DOF Xacro arm with effort
+transmissions, a 49-rule fuzzy controller with gravity compensation,
+custom interfaces, controller and commander nodes, one-command launch, and
+real joint feedback deciding success within 0.02 rad. Limitations: joints
+are controlled independently (no trajectory planning, so paths are not
+straight lines in task space), speed is uneven between poses, and
+performance was measured for one home-to-pick motion. Natural next steps:
+measure every pose, tune gravity/output scaling per joint for uniform
+speed, and add smooth trajectory interpolation between poses.
 
 ## License
 
