@@ -1,95 +1,75 @@
-# Robotics 3-DOF Arm
+# Fuzzy-Logic Control of a 3-DOF Robotic Arm in ROS and Gazebo
 
-A 3-DOF robotic arm simulated in Gazebo and controlled with a
-fuzzy-logic controller, built on ROS.
+Team 11 — Robotics & Intelligent Systems, Faculty of Artificial Intelligence.
+Supervising TA: Eng Ahmed Abdelalim.
 
-The arm has three revolute joints (base, shoulder, elbow). A
-commander sends named target poses from `config/poses.yaml`, and a
-fuzzy controller drives each joint to its target while the measured
-arm state is published back for monitoring.
+A 3-DOF robotic arm (base, shoulder, elbow) simulated in Gazebo and
+controlled by a Mamdani fuzzy-logic controller (7 levels, 49 rules)
+with gravity compensation. Additional Feature **B — Real Joint
+Feedback**: the controller verifies arrival from measured
+`/joint_states` (success tolerance 0.02 rad) and publishes arm state
+on `/arm_status`.
 
 ## Stack
 
-- ROS (catkin) — nodes, messages, services
-- Gazebo — physics simulation and visualization
-- Python — controller, commander, fuzzy logic
+- ROS 1 Noetic on Ubuntu 20.04 (catkin)
+- Gazebo with `gazebo_ros_control` effort controllers
+- Python — fuzzy controller, commander, status
+
+## Workspace structure (Ubuntu)
+
+The repository is the ROS package itself. Clone it inside the
+catkin workspace `src` folder:
+
+```
+~/catkin_ws/
+├── src/
+│   └── robotics-3dof-arm/     <- this repository (package: robotics_3dof_arm)
+│       ├── package.xml
+│       ├── CMakeLists.txt
+│       ├── config/            controllers.yaml, fuzzy_config.yaml, poses.yaml
+│       ├── launch/            arm_simulation.launch
+│       ├── msg/               ArmStatus.msg
+│       ├── srv/               MoveToPose.srv
+│       ├── scripts/           arm_controller_node.py, user_commander_node.py, fuzzy_core.py
+│       ├── urdf/              arm_3dof.xacro
+│       ├── worlds/            arm_world.world
+│       ├── tests/
+│       └── docs/              setup guides
+├── build/
+└── devel/
+```
 
 ## Quick start
 
-Prerequisite: ROS + Gazebo installed on your Linux VM
-(`roscore` starts, `gazebo` opens).
-
 ```bash
-# 1. Workspace
 mkdir -p ~/catkin_ws/src
-cd ~/catkin_ws && catkin_make
-echo "source ~/catkin_ws/devel/setup.bash" >> ~/.bashrc && source ~/.bashrc
-
-# 2. Clone
-git --version || sudo apt install -y git
 cd ~/catkin_ws/src
 git clone https://github.com/adelbadran/robotics-3dof-arm.git
-
-# 3. Dependencies + build
-pip3 install -r ~/catkin_ws/src/robotics-3dof-arm/requirements.txt
 cd ~/catkin_ws
-rosdep install --from-paths src --ignore-src -r -y
 catkin_make
 source devel/setup.bash
-```
-
-Verify the build:
-
-```bash
-rosmsg show robotics_3dof_arm/ArmStatus
-rossrv show robotics_3dof_arm/MoveToPose
 roslaunch robotics_3dof_arm arm_simulation.launch
 ```
 
-In a second terminal, after sourcing the workspace:
+In a second terminal:
 
 ```bash
+source /opt/ros/noetic/setup.bash
+source ~/catkin_ws/devel/setup.bash
 rosrun robotics_3dof_arm user_commander_node.py
 ```
 
-Type `home`, `pick`, `place`, or `wave`.
+Required poses: `home` [0.0, 0.0, 0.0], `pick` [0.6, 1.3, 1.4],
+`place` [-0.6, 1.1, 1.2]. Type a pose name, or `quit`.
 
-Setup guides: [clone version](docs/SETUP-CLONE.md) (fastest) or
-[detailed manual version](docs/SETUP-MANUAL.md) (build every file
-by hand).
+Setup guides: [clone version](docs/SETUP-CLONE.md) or
+[detailed manual version](docs/SETUP-MANUAL.md).
 
-## Project layout
+## Deliverables
 
-```
-robotics-3dof-arm/
-├── package.xml                  ROS package definition
-├── CMakeLists.txt               build rules
-├── msg/ArmStatus.msg            arm state message
-├── srv/MoveToPose.srv           move-to-pose service
-├── scripts/
-│   ├── arm_controller_node.py   controller node
-│   ├── user_commander_node.py   commander node
-│   └── fuzzy_core.py            fuzzy logic
-├── config/
-│   ├── controllers.yaml         ros_control joints
-│   ├── fuzzy_config.yaml        fuzzy parameters
-│   └── poses.yaml               demo poses
-├── launch/arm_simulation.launch Gazebo + nodes
-├── worlds/arm_world.world       Gazebo world
-├── src/                         C++ sources if needed
-├── tests/                       test scripts
-├── docs/                        setup guides (clone + manual)
-└── requirements.txt             Python dependencies
-```
-
-## Contributing
-
-Work on a branch named `feature/<name>-<topic>`, commit in small
-steps, and open a pull request to `main`. One review minimum
-before merging. Pull `main` before starting new work.
-## Project report
-
-Fuzzy-Logic Control of a 3-DOF Robotic Arm in ROS and Gazebo — Team 11.
-
-- Report: `robotics-report-review.pdf` (submitted with the project form)
-- Project files (Drive): https://drive.google.com/drive/folders/1YwF0JkM-hXEh5KwRgqjproNZZcJbahkZ?usp=drive_link
+- Project files (Drive): https://drive.google.com/drive/folders/1YwF0JkM-hXEh5KwRgqjproNZZcJbahkZ
+- Video: https://drive.google.com/drive/folders/14P84xOyTWpslBKMMHwAAP16xZqUrcfJ9
+- Screenshots: https://drive.google.com/drive/folders/1nbdY76OvcC23ls5Suez_gMSYK0rya8wr
+- Source code: https://drive.google.com/drive/folders/1Uwh7XaPOWJVVYOLKWYZRBRCqXnAuk1Xs
+- Report: https://drive.google.com/drive/folders/1N9dmQpyHNBTxMoUvfJkcnuLJuwVu8-I3
